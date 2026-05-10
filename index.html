@@ -1,0 +1,1391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phishing Incident Report — IR-2025-001</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@400;600;700;800&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        /* ── CSS CUSTOM PROPERTIES ─────────────────────────────── */
+        :root {
+            --navy-950:  #040c18;
+            --navy-900:  #071222;
+            --navy-800:  #0b1c35;
+            --navy-700:  #0f2547;
+            --navy-600:  #163360;
+            --slate-500: #3b5278;
+            --slate-400: #5b7199;
+            --slate-300: #8fa3bf;
+            --slate-200: #b8c8dc;
+            --slate-100: #dce5f0;
+
+            --cyan-400:  #22d3ee;
+            --cyan-300:  #67e8f9;
+            --red-500:   #ef4444;
+            --red-400:   #f87171;
+            --amber-400: #fbbf24;
+            --green-400: #34d399;
+
+            --severity-critical: #ff3b3b;
+            --severity-high:     #f97316;
+            --severity-medium:   #fbbf24;
+            --severity-low:      #34d399;
+
+            --font-display: 'Syne', sans-serif;
+            --font-mono:    'JetBrains Mono', monospace;
+            --font-body:    'Inter', sans-serif;
+
+            --border: 1px solid rgba(91, 113, 153, 0.25);
+            --glow-cyan: 0 0 24px rgba(34, 211, 238, 0.15);
+            --glow-red:  0 0 24px rgba(239, 68, 68, 0.2);
+        }
+
+        /* ── RESET & BASE ──────────────────────────────────────── */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            background-color: var(--navy-950);
+            color: var(--slate-200);
+            font-family: var(--font-body);
+            font-size: 15px;
+            line-height: 1.7;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Scanline overlay */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: repeating-linear-gradient(
+                0deg,
+                transparent,
+                transparent 2px,
+                rgba(0,0,0,0.03) 2px,
+                rgba(0,0,0,0.03) 4px
+            );
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        /* ── SIDEBAR NAV ───────────────────────────────────────── */
+        .sidebar {
+            position: fixed;
+            top: 0; left: 0;
+            width: 240px;
+            height: 100vh;
+            background: var(--navy-900);
+            border-right: var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 2rem 0;
+            z-index: 100;
+            overflow-y: auto;
+        }
+
+        .sidebar-brand {
+            padding: 0 1.5rem 2rem;
+            border-bottom: var(--border);
+        }
+
+        .sidebar-brand .logo-mark {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .logo-icon {
+            width: 32px; height: 32px;
+            background: linear-gradient(135deg, var(--cyan-400), #0ea5e9);
+            border-radius: 6px;
+            display: flex; align-items: center; justify-content: center;
+            font-family: var(--font-mono);
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--navy-900);
+            flex-shrink: 0;
+        }
+
+        .logo-text {
+            font-family: var(--font-display);
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--slate-100);
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .sidebar-brand .report-id {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            color: var(--slate-400);
+            letter-spacing: 0.05em;
+        }
+
+        .sidebar-brand .report-id span {
+            color: var(--cyan-400);
+        }
+
+        .sidebar-nav { padding: 1.5rem 0; flex: 1; }
+
+        .nav-section-label {
+            font-family: var(--font-mono);
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: var(--slate-500);
+            padding: 0 1.5rem 0.5rem;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            padding: 0.55rem 1.5rem;
+            font-family: var(--font-body);
+            font-size: 12.5px;
+            color: var(--slate-400);
+            text-decoration: none;
+            transition: all 0.2s;
+            border-left: 2px solid transparent;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            color: var(--cyan-400);
+            background: rgba(34, 211, 238, 0.06);
+            border-left-color: var(--cyan-400);
+        }
+
+        .nav-link .dot {
+            width: 5px; height: 5px;
+            border-radius: 50%;
+            background: currentColor;
+            opacity: 0.5;
+            flex-shrink: 0;
+        }
+
+        .sidebar-footer {
+            padding: 1rem 1.5rem;
+            border-top: var(--border);
+            font-family: var(--font-mono);
+            font-size: 10px;
+            color: var(--slate-500);
+        }
+
+        .status-dot {
+            display: inline-block;
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            background: var(--green-400);
+            margin-right: 0.4rem;
+            animation: pulse-dot 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        /* ── MAIN CONTENT ──────────────────────────────────────── */
+        .main-content {
+            margin-left: 240px;
+            min-height: 100vh;
+            padding: 0 0 4rem;
+        }
+
+        /* ── TOP BAR ────────────────────────────────────────────── */
+        .topbar {
+            position: sticky;
+            top: 0;
+            background: rgba(4, 12, 24, 0.92);
+            backdrop-filter: blur(12px);
+            border-bottom: var(--border);
+            padding: 0.85rem 2.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 50;
+        }
+
+        .breadcrumb {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--slate-400);
+        }
+
+        .breadcrumb span { color: var(--cyan-400); }
+
+        .topbar-meta {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--slate-400);
+        }
+
+        .severity-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.25rem 0.75rem;
+            border-radius: 4px;
+            font-family: var(--font-mono);
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+
+        .severity-badge.high {
+            background: rgba(249, 115, 22, 0.15);
+            color: var(--severity-high);
+            border: 1px solid rgba(249, 115, 22, 0.3);
+        }
+
+        .severity-badge.critical {
+            background: rgba(255, 59, 59, 0.15);
+            color: var(--severity-critical);
+            border: 1px solid rgba(255, 59, 59, 0.3);
+        }
+
+        .severity-badge::before {
+            content: '';
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        /* ── PAGE SECTIONS ─────────────────────────────────────── */
+        .page-section {
+            padding: 2.5rem 2.5rem 0;
+            animation: fadeUp 0.5s ease both;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Hero Header */
+        .report-hero {
+            background: linear-gradient(135deg, var(--navy-800) 0%, var(--navy-900) 60%);
+            border: var(--border);
+            border-radius: 12px;
+            padding: 2.5rem 3rem;
+            margin: 2rem 2.5rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .report-hero::before {
+            content: '';
+            position: absolute;
+            top: -60px; right: -60px;
+            width: 300px; height: 300px;
+            background: radial-gradient(circle, rgba(34, 211, 238, 0.08) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .report-hero::after {
+            content: 'INCIDENT';
+            position: absolute;
+            bottom: -10px; right: 2rem;
+            font-family: var(--font-display);
+            font-size: 7rem;
+            font-weight: 800;
+            color: rgba(255,255,255,0.02);
+            letter-spacing: -0.02em;
+            pointer-events: none;
+            line-height: 1;
+        }
+
+        .hero-eyebrow {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: var(--cyan-400);
+            margin-bottom: 0.75rem;
+        }
+
+        .hero-title {
+            font-family: var(--font-display);
+            font-size: clamp(1.4rem, 3vw, 2.2rem);
+            font-weight: 800;
+            color: var(--slate-100);
+            line-height: 1.2;
+            margin-bottom: 1.25rem;
+        }
+
+        .hero-meta-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .meta-item {
+            background: rgba(11, 28, 53, 0.6);
+            border: var(--border);
+            border-radius: 8px;
+            padding: 0.85rem 1rem;
+        }
+
+        .meta-label {
+            font-family: var(--font-mono);
+            font-size: 9px;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--slate-500);
+            margin-bottom: 0.3rem;
+        }
+
+        .meta-value {
+            font-family: var(--font-mono);
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--slate-100);
+        }
+
+        .meta-value.accent { color: var(--cyan-400); }
+        .meta-value.danger { color: var(--red-400); }
+        .meta-value.warn   { color: var(--amber-400); }
+
+        /* ── SECTION HEADERS ───────────────────────────────────── */
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+            margin-bottom: 1.25rem;
+            padding-top: 2rem;
+        }
+
+        .section-number {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--cyan-400);
+            background: rgba(34, 211, 238, 0.1);
+            border: 1px solid rgba(34, 211, 238, 0.2);
+            border-radius: 4px;
+            padding: 0.2rem 0.5rem;
+            letter-spacing: 0.08em;
+            flex-shrink: 0;
+        }
+
+        .section-title {
+            font-family: var(--font-display);
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--slate-100);
+        }
+
+        .section-divider {
+            height: 1px;
+            background: linear-gradient(to right, rgba(91, 113, 153, 0.3), transparent);
+            margin-bottom: 1.5rem;
+        }
+
+        /* ── CARDS ─────────────────────────────────────────────── */
+        .card {
+            background: var(--navy-800);
+            border: var(--border);
+            border-radius: 10px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .card-title {
+            font-family: var(--font-display);
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--slate-300);
+            margin-bottom: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .card-title .icon { font-size: 1rem; }
+
+        .card p {
+            color: var(--slate-300);
+            font-size: 14px;
+            line-height: 1.75;
+        }
+
+        /* Alert card */
+        .alert-card {
+            border-left: 3px solid var(--red-500);
+            background: linear-gradient(90deg, rgba(239, 68, 68, 0.06) 0%, var(--navy-800) 60%);
+            box-shadow: var(--glow-red);
+        }
+
+        .alert-card .card-title { color: var(--red-400); }
+
+        /* Info card */
+        .info-card {
+            border-left: 3px solid var(--cyan-400);
+            background: linear-gradient(90deg, rgba(34, 211, 238, 0.05) 0%, var(--navy-800) 60%);
+        }
+
+        /* ── TIMELINE ──────────────────────────────────────────── */
+        .timeline {
+            position: relative;
+            padding-left: 2rem;
+            margin-bottom: 1rem;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 7px;
+            top: 8px;
+            bottom: 8px;
+            width: 1px;
+            background: linear-gradient(to bottom, var(--cyan-400), transparent);
+        }
+
+        .timeline-item {
+            position: relative;
+            margin-bottom: 1.25rem;
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -1.75rem;
+            top: 6px;
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: var(--cyan-400);
+            box-shadow: 0 0 8px var(--cyan-400);
+        }
+
+        .timeline-time {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            color: var(--cyan-400);
+            margin-bottom: 0.2rem;
+        }
+
+        .timeline-title {
+            font-family: var(--font-display);
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--slate-100);
+            margin-bottom: 0.3rem;
+        }
+
+        .timeline-body {
+            font-size: 13.5px;
+            color: var(--slate-300);
+            line-height: 1.65;
+        }
+
+        /* ── CODE / MONO BLOCKS ────────────────────────────────── */
+        .code-block {
+            background: var(--navy-950);
+            border: var(--border);
+            border-radius: 8px;
+            padding: 1.25rem 1.5rem;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: var(--slate-300);
+            line-height: 1.8;
+            overflow-x: auto;
+            margin-bottom: 1rem;
+        }
+
+        .code-block .key   { color: var(--cyan-400); }
+        .code-block .val   { color: var(--amber-400); }
+        .code-block .warn  { color: var(--red-400); font-weight: 700; }
+        .code-block .ok    { color: var(--green-400); }
+        .code-block .muted { color: var(--slate-500); }
+
+        .code-header {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--slate-500);
+            margin-bottom: 0.5rem;
+        }
+
+        /* ── INDICATOR TABLE ───────────────────────────────────── */
+        .ioc-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-family: var(--font-mono);
+            font-size: 12px;
+        }
+
+        .ioc-table th {
+            text-align: left;
+            font-size: 10px;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--slate-500);
+            padding: 0.6rem 1rem;
+            border-bottom: var(--border);
+        }
+
+        .ioc-table td {
+            padding: 0.65rem 1rem;
+            border-bottom: 1px solid rgba(91, 113, 153, 0.1);
+            color: var(--slate-300);
+            vertical-align: top;
+        }
+
+        .ioc-table tr:hover td {
+            background: rgba(34, 211, 238, 0.03);
+        }
+
+        .ioc-table td:first-child { color: var(--cyan-400); }
+
+        .tag {
+            display: inline-block;
+            padding: 0.15rem 0.5rem;
+            border-radius: 3px;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+        }
+
+        .tag-red    { background: rgba(239,68,68,0.15); color: var(--red-400); border: 1px solid rgba(239,68,68,0.25); }
+        .tag-amber  { background: rgba(251,191,36,0.12); color: var(--amber-400); border: 1px solid rgba(251,191,36,0.25); }
+        .tag-green  { background: rgba(52,211,153,0.12); color: var(--green-400); border: 1px solid rgba(52,211,153,0.25); }
+        .tag-cyan   { background: rgba(34,211,238,0.1); color: var(--cyan-400); border: 1px solid rgba(34,211,238,0.2); }
+
+        /* ── CHECKLIST ─────────────────────────────────────────── */
+        .checklist { list-style: none; }
+
+        .checklist li {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+            padding: 0.55rem 0;
+            font-size: 14px;
+            color: var(--slate-300);
+            border-bottom: 1px solid rgba(91, 113, 153, 0.08);
+        }
+
+        .checklist li:last-child { border-bottom: none; }
+
+        .check-icon {
+            width: 18px; height: 18px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            margin-top: 2px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 10px;
+        }
+
+        .check-icon.done {
+            background: rgba(52, 211, 153, 0.15);
+            color: var(--green-400);
+            border: 1px solid rgba(52,211,153,0.3);
+        }
+
+        .check-icon.warn {
+            background: rgba(251, 191, 36, 0.15);
+            color: var(--amber-400);
+            border: 1px solid rgba(251,191,36,0.3);
+        }
+
+        /* ── STAT ROW ──────────────────────────────────────────── */
+        .stat-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-card {
+            background: var(--navy-800);
+            border: var(--border);
+            border-radius: 10px;
+            padding: 1.25rem;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 2px;
+        }
+
+        .stat-card.c-red::before   { background: var(--red-500); }
+        .stat-card.c-amber::before { background: var(--amber-400); }
+        .stat-card.c-cyan::before  { background: var(--cyan-400); }
+        .stat-card.c-green::before { background: var(--green-400); }
+
+        .stat-value {
+            font-family: var(--font-display);
+            font-size: 2rem;
+            font-weight: 800;
+            line-height: 1;
+            margin-bottom: 0.35rem;
+        }
+
+        .stat-card.c-red   .stat-value { color: var(--red-400); }
+        .stat-card.c-amber .stat-value { color: var(--amber-400); }
+        .stat-card.c-cyan  .stat-value { color: var(--cyan-400); }
+        .stat-card.c-green .stat-value { color: var(--green-400); }
+
+        .stat-label {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--slate-500);
+        }
+
+        /* ── SMTP CHAIN DIAGRAM ────────────────────────────────── */
+        .smtp-chain {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            font-family: var(--font-mono);
+            font-size: 11px;
+        }
+
+        .smtp-node {
+            background: var(--navy-700);
+            border: var(--border);
+            border-radius: 6px;
+            padding: 0.5rem 0.85rem;
+        }
+
+        .smtp-node .node-label {
+            font-size: 9px;
+            color: var(--slate-500);
+            margin-bottom: 0.15rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .smtp-node .node-value { color: var(--cyan-400); }
+        .smtp-node.mismatch { border-color: rgba(239,68,68,0.4); }
+        .smtp-node.mismatch .node-value { color: var(--red-400); }
+
+        .smtp-arrow {
+            color: var(--slate-500);
+            font-size: 16px;
+        }
+
+        /* ── IMAGE EVIDENCE ────────────────────────────────────── */
+        .evidence-frame {
+            background: var(--navy-950);
+            border: var(--border);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 1rem;
+        }
+
+        .evidence-toolbar {
+            background: var(--navy-800);
+            border-bottom: var(--border);
+            padding: 0.6rem 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-family: var(--font-mono);
+            font-size: 10px;
+            color: var(--slate-500);
+        }
+
+        .evidence-toolbar-dots {
+            display: flex;
+            gap: 5px;
+        }
+
+        .evidence-toolbar-dots span {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .evidence-toolbar-dots span:nth-child(1) { background: var(--red-500); opacity: 0.6; }
+        .evidence-toolbar-dots span:nth-child(2) { background: var(--amber-400); opacity: 0.6; }
+        .evidence-toolbar-dots span:nth-child(3) { background: var(--green-400); opacity: 0.6; }
+
+        .evidence-body {
+            padding: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .evidence-email-mock {
+            background: #fff;
+            border-radius: 6px;
+            padding: 1rem 1.5rem;
+            max-width: 360px;
+            width: 100%;
+        }
+
+        .evidence-email-mock .em-label {
+            font-family: var(--font-body);
+            font-size: 11px;
+            color: #555;
+            margin-bottom: 2px;
+        }
+
+        .evidence-email-mock .em-value {
+            font-family: var(--font-body);
+            font-size: 14px;
+            color: #1a73e8;
+            font-weight: 500;
+        }
+
+        /* ── NIST PHASES ───────────────────────────────────────── */
+        .nist-phases {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1px;
+            background: rgba(91,113,153,0.15);
+            border: var(--border);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 1.5rem;
+        }
+
+        .nist-phase {
+            background: var(--navy-800);
+            padding: 1.25rem;
+            position: relative;
+        }
+
+        .phase-num {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            color: var(--slate-500);
+            margin-bottom: 0.4rem;
+        }
+
+        .phase-name {
+            font-family: var(--font-display);
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--slate-100);
+            margin-bottom: 0.35rem;
+        }
+
+        .phase-status {
+            font-family: var(--font-mono);
+            font-size: 10px;
+        }
+
+        .phase-status.complete { color: var(--green-400); }
+        .phase-status.active   { color: var(--cyan-400); }
+        .phase-status.pending  { color: var(--slate-500); }
+
+        /* ── FOOTER ────────────────────────────────────────────── */
+        .report-footer {
+            margin: 3rem 2.5rem 0;
+            padding: 1.5rem 0 0;
+            border-top: var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-family: var(--font-mono);
+            font-size: 10px;
+            color: var(--slate-500);
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .footer-classification {
+            background: rgba(239,68,68,0.1);
+            color: var(--red-400);
+            border: 1px solid rgba(239,68,68,0.2);
+            border-radius: 4px;
+            padding: 0.3rem 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+        }
+
+        /* ── RESPONSIVE ────────────────────────────────────────── */
+        @media (max-width: 900px) {
+            .sidebar { display: none; }
+            .main-content { margin-left: 0; }
+            .report-hero { padding: 1.5rem; margin: 1rem; }
+            .page-section { padding: 1rem 1rem 0; }
+            .topbar { padding: 0.7rem 1rem; }
+        }
+
+        /* ── PRINT ─────────────────────────────────────────────── */
+        @media print {
+            .sidebar, .topbar { display: none; }
+            .main-content { margin-left: 0; }
+            body { background: #fff; color: #000; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ═══════ SIDEBAR ═══════ -->
+<aside class="sidebar" role="navigation" aria-label="Report Navigation">
+    <div class="sidebar-brand">
+        <div class="logo-mark">
+            <div class="logo-icon">IR</div>
+            <div class="logo-text">SOC Report</div>
+        </div>
+        <div class="report-id">Ref: <span>IR-2025-Q4-001</span></div>
+    </div>
+    <nav class="sidebar-nav">
+        <div class="nav-section-label">Contents</div>
+        <a href="#executive" class="nav-link active"><span class="dot"></span>Executive Summary</a>
+        <a href="#discovery" class="nav-link"><span class="dot"></span>Incident Discovery</a>
+        <a href="#header" class="nav-link"><span class="dot"></span>Header Analysis</a>
+        <a href="#ioc" class="nav-link"><span class="dot"></span>Indicators of Compromise</a>
+        <a href="#remediation" class="nav-link"><span class="dot"></span>Containment &amp; Remediation</a>
+        <a href="#nist" class="nav-link"><span class="dot"></span>NIST IR Lifecycle</a>
+        <a href="#recommendations" class="nav-link"><span class="dot"></span>Recommendations</a>
+    </nav>
+    <div class="sidebar-footer">
+        <div><span class="status-dot"></span>Incident Resolved</div>
+        <div style="margin-top:0.4rem">TLP: AMBER — Internal Use Only</div>
+    </div>
+</aside>
+
+<!-- ═══════ MAIN ═══════ -->
+<main class="main-content" role="main">
+
+    <!-- Top Bar -->
+    <div class="topbar">
+        <div class="breadcrumb">Security Operations / Incident Reports / <span>IR-2025-Q4-001</span></div>
+        <div class="topbar-meta">
+            <div>Q4 2025</div>
+            <div class="severity-badge high">High Severity</div>
+        </div>
+    </div>
+
+    <!-- Hero -->
+    <div class="report-hero">
+        <div class="hero-eyebrow">Phishing Campaign — Post-Incident Analysis</div>
+        <h1 class="hero-title">Targeted Business Email Compromise via Spear-Phishing with Embedded QR Code Payload</h1>
+        <div class="hero-meta-grid">
+            <div class="meta-item">
+                <div class="meta-label">Report ID</div>
+                <div class="meta-value accent">IR-2025-Q4-001</div>
+            </div>
+            <div class="meta-item">
+                <div class="meta-label">Date Detected</div>
+                <div class="meta-value">Q4 2025</div>
+            </div>
+            <div class="meta-item">
+                <div class="meta-label">Affected Users</div>
+                <div class="meta-value danger">3 Employees</div>
+            </div>
+            <div class="meta-item">
+                <div class="meta-label">Attack Vector</div>
+                <div class="meta-value warn">Spear-Phishing + QR</div>
+            </div>
+            <div class="meta-item">
+                <div class="meta-label">Status</div>
+                <div class="meta-value" style="color: var(--green-400)">Contained</div>
+            </div>
+            <div class="meta-item">
+                <div class="meta-label">Analyst</div>
+                <div class="meta-value">SOC L2</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ─── SECTION 1: Executive Summary ─── -->
+    <section class="page-section" id="executive">
+        <div class="section-header">
+            <span class="section-number">01</span>
+            <h2 class="section-title">Executive Summary</h2>
+        </div>
+        <div class="section-divider"></div>
+
+        <div class="stat-row">
+            <div class="stat-card c-red">
+                <div class="stat-value">3</div>
+                <div class="stat-label">Targeted Users</div>
+            </div>
+            <div class="stat-card c-amber">
+                <div class="stat-value">0</div>
+                <div class="stat-label">Systems Compromised</div>
+            </div>
+            <div class="stat-card c-cyan">
+                <div class="stat-value">1</div>
+                <div class="stat-label">User Reported</div>
+            </div>
+            <div class="stat-card c-green">
+                <div class="stat-value">✓</div>
+                <div class="stat-label">Threat Contained</div>
+            </div>
+        </div>
+
+        <div class="card alert-card">
+            <div class="card-title"><span class="icon">⚠</span> Attack Overview</div>
+            <p>
+                A targeted spear-phishing campaign was directed against three employees within the organisation
+                during Q4 2025. Adversaries crafted a highly convincing lure email with a company-specific subject line
+                referencing a quarterly benefits and bonus amendment — a social engineering tactic designed to exploit
+                employee anticipation of seasonal compensation reviews.
+            </p>
+            <br>
+            <p>
+                The campaign employed multiple detection-evasion techniques simultaneously: the sending domain passed
+                surface-level scrutiny; email security gateways failed to flag the message; and critically, the
+                malicious URL was concealed within a QR code embedded in an attached Word document — routing the
+                payload delivery to the victim's personal mobile device, which sits outside the corporate security
+                perimeter. No macros or active script-based payloads were embedded in the document itself.
+            </p>
+            <br>
+            <p>
+                The threat was identified after one employee submitted a phishing report. The Security Operations
+                Centre (SOC) immediately expanded scope, identified two additional recipients, performed network
+                analysis to confirm no successful link resolution occurred, and enacted blocking controls at the email
+                gateway and network egress layers. No data exfiltration or system compromise was confirmed.
+            </p>
+        </div>
+    </section>
+
+    <!-- ─── SECTION 2: Discovery ─── -->
+    <section class="page-section" id="discovery">
+        <div class="section-header">
+            <span class="section-number">02</span>
+            <h2 class="section-title">Incident Discovery &amp; Initial Assessment</h2>
+        </div>
+        <div class="section-divider"></div>
+
+        <div class="card info-card">
+            <div class="card-title"><span class="icon">📧</span> Initial Alert — User Report</div>
+            <p>
+                An employee submitted a phishing report after receiving an email with the subject:
+                <em style="color: var(--amber-400); font-style: normal;">"New Amendment Released! Review your Benefit/Bonus for [Company Name] Activities 4th Quarter"</em>.
+                The subject line was crafted to appear internally generated, referencing the company by name and
+                aligning with an expected seasonal HR communication cycle.
+            </p>
+        </div>
+
+        <div class="section-header" style="padding-top: 1rem;">
+            <h3 style="font-family: var(--font-display); font-size: 1rem; font-weight: 700; color: var(--slate-200);">Phishing Email Characteristics</h3>
+        </div>
+
+        <div class="card">
+            <div class="card-title"><span class="icon">🔍</span> First-Pass Visual Indicators</div>
+            <ul class="checklist">
+                <li>
+                    <div class="check-icon warn">!</div>
+                    <span><strong style="color:var(--slate-100)">Sender domain appeared legitimate at a glance.</strong> The address <code style="color:var(--cyan-400)">ghara@deftapartners.com</code> does not obviously impersonate an internal domain, reducing the likelihood of recipient suspicion.</span>
+                </li>
+                <li>
+                    <div class="check-icon warn">!</div>
+                    <span><strong style="color:var(--slate-100)">No inline suspicious attachments.</strong> The email body contained no hyperlinks or embedded objects visible to the recipient — the attack surface was deferred to the Word document.</span>
+                </li>
+                <li>
+                    <div class="check-icon warn">!</div>
+                    <span><strong style="color:var(--slate-100)">QR code concealment.</strong> The attached <code style="color:var(--cyan-400)">.docx</code> file contained a QR code encoding the malicious destination URL. This technique bypasses URL reputation scanning at the email gateway layer, as static scanners do not decode image-based QR content.</span>
+                </li>
+                <li>
+                    <div class="check-icon warn">!</div>
+                    <span><strong style="color:var(--slate-100)">No macro payloads detected.</strong> The Word document contained no embedded macros, VBA scripts, or OLE objects — reducing the likelihood of automated sandbox detonation.</span>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Evidence Frame -->
+        <div class="evidence-frame">
+            <div class="evidence-toolbar">
+                <div class="evidence-toolbar-dots">
+                    <span></span><span></span><span></span>
+                </div>
+                <div>EXHIBIT A — Sender Address (Captured Screenshot)</div>
+                <div>Evidence</div>
+            </div>
+            <div class="evidence-body">
+                <div class="evidence-email-mock">
+                    <div class="em-label">Email</div>
+                    <div class="em-value">ghara@deftapartners.com</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card" style="margin-top: 0.5rem;">
+            <div class="card-title"><span class="icon">📎</span> Analysis Note</div>
+            <p>
+                The sender address <code style="color:var(--cyan-400)">ghara@deftapartners.com</code> is registered to an external domain
+                unrelated to the organisation. While the address does not employ typosquatting or lookalike
+                Unicode characters, the sender domain failed DKIM signing, meaning the message cannot be
+                cryptographically verified as originating from an authorised mail server for that domain.
+                This constitutes a significant risk indicator that evaded automated filtering.
+            </p>
+        </div>
+    </section>
+
+    <!-- ─── SECTION 3: Header Analysis ─── -->
+    <section class="page-section" id="header">
+        <div class="section-header">
+            <span class="section-number">03</span>
+            <h2 class="section-title">Email Header &amp; Authentication Analysis</h2>
+        </div>
+        <div class="section-divider"></div>
+
+        <div class="card">
+            <div class="card-title"><span class="icon">🔐</span> Authentication Results</div>
+
+            <div class="code-header">Parsed Authentication-Results Header</div>
+            <div class="code-block">
+                <span class="key">SPF:</span> <span class="ok">pass</span>
+                <span class="muted"> — Sender IP: </span><span class="val">150.60.200.x</span>
+                <span class="muted"> (IP categorised as neutral in reputation databases)</span><br>
+                <span class="key">DKIM:</span> <span class="warn">NONE</span>
+                <span class="muted"> — message not signed</span>
+                <span class="warn"> ◄ Risk Indicator</span><br>
+                <span class="key">DMARC:</span> <span class="warn">bestguesspass</span>
+                <span class="muted"> — action=none (policy not enforced)</span>
+                <span class="warn"> ◄ Risk Indicator</span>
+            </div>
+
+            <div class="code-header" style="margin-top:1.25rem">SMTP Routing Path — Identity Mismatch Detected</div>
+            <div class="smtp-chain" style="margin-bottom:1rem;">
+                <div class="smtp-node">
+                    <div class="node-label">Relay MTA</div>
+                    <div class="node-value">mta.fa2043.secure.jp</div>
+                </div>
+                <div class="smtp-arrow">→</div>
+                <div class="smtp-node mismatch">
+                    <div class="node-label">Sender Domain</div>
+                    <div class="node-value">deftapartners.com</div>
+                </div>
+                <div class="smtp-arrow">≠</div>
+                <div class="smtp-node mismatch">
+                    <div class="node-label">Internal Identity</div>
+                    <div class="node-value">yutaka-mfg.co.jp</div>
+                </div>
+            </div>
+
+            <div class="code-block">
+                <span class="key">Received:</span> <span class="val">from unknown (HELO ?100.64.100.6?)</span><br>
+                <span class="muted">              </span><span class="val">(a.takahara@yutaka-mfg.co.jp@103.125.146.26)</span><br>
+                <br>
+                <span class="muted"># HELO identity resolves to RFC-1918 / CGNAT range — atypical for legitimate mail servers</span><br>
+                <span class="muted"># Originating IP 103.125.146.26 belongs to a Japanese hosting provider</span><br>
+                <span class="muted"># Domain in MAIL FROM does not match the routing infrastructure</span>
+            </div>
+        </div>
+
+        <div class="card alert-card">
+            <div class="card-title"><span class="icon">⛔</span> Key Findings — Authentication Failures</div>
+            <ul class="checklist">
+                <li>
+                    <div class="check-icon warn">!</div>
+                    <span><strong style="color:var(--slate-100)">DKIM not signed.</strong> The absence of a DKIM signature means the receiving mail server cannot verify the message integrity or that it was authorised by the sending domain. This is a known evasion technique used when adversaries operate on compromised or shared infrastructure where they lack DKIM key access.</span>
+                </li>
+                <li>
+                    <div class="check-icon warn">!</div>
+                    <span><strong style="color:var(--slate-100)">DMARC policy not enforced.</strong> The domain's DMARC record was set to <code style="color:var(--amber-400)">p=none</code>, meaning even a DMARC evaluation failure would result in no action — the message is delivered regardless. This reflects a misconfiguration in the targeted domain's SPF/DKIM/DMARC alignment posture.</span>
+                </li>
+                <li>
+                    <div class="check-icon warn">!</div>
+                    <span><strong style="color:var(--slate-100)">Three-domain identity mismatch.</strong> The SMTP relay hostname (<code style="color:var(--cyan-400)">mta.fa2043.secure.jp</code>), the From/MAIL-FROM domain (<code style="color:var(--cyan-400)">deftapartners.com</code>), and the internal identity embedded in the Received header (<code style="color:var(--cyan-400)">yutaka-mfg.co.jp</code>) are three entirely distinct organisational identities — a strong indicator of domain spoofing or a compromised relay.</span>
+                </li>
+                <li>
+                    <div class="check-icon warn">!</div>
+                    <span><strong style="color:var(--slate-100)">Originating IP neutral reputation.</strong> The sending IP <code style="color:var(--cyan-400)">150.60.200.x</code> carried no active reputation blocklist entries at the time of delivery, suggesting the adversary rotates infrastructure or uses recently provisioned IP space to avoid pre-emptive blocks.</span>
+                </li>
+            </ul>
+        </div>
+    </section>
+
+    <!-- ─── SECTION 4: IoC ─── -->
+    <section class="page-section" id="ioc">
+        <div class="section-header">
+            <span class="section-number">04</span>
+            <h2 class="section-title">Indicators of Compromise (IOCs)</h2>
+        </div>
+        <div class="section-divider"></div>
+
+        <div class="card">
+            <div class="card-title"><span class="icon">☣</span> Artefact Registry</div>
+            <table class="ioc-table">
+                <thead>
+                    <tr>
+                        <th>Type</th>
+                        <th>Value</th>
+                        <th>Classification</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Sender Email</td>
+                        <td>ghara@deftapartners.com</td>
+                        <td><span class="tag tag-red">Malicious</span></td>
+                        <td>Blocked at gateway</td>
+                    </tr>
+                    <tr>
+                        <td>Sender Domain</td>
+                        <td>deftapartners.com</td>
+                        <td><span class="tag tag-red">Suspicious</span></td>
+                        <td>Domain blocked</td>
+                    </tr>
+                    <tr>
+                        <td>Relay MTA</td>
+                        <td>mta.fa2043.secure.jp</td>
+                        <td><span class="tag tag-amber">Suspicious</span></td>
+                        <td>Logged &amp; monitored</td>
+                    </tr>
+                    <tr>
+                        <td>Originating IP</td>
+                        <td>103.125.146.26</td>
+                        <td><span class="tag tag-amber">Suspicious</span></td>
+                        <td>Firewall ACL added</td>
+                    </tr>
+                    <tr>
+                        <td>Internal Identity</td>
+                        <td>yutaka-mfg.co.jp (spoofed)</td>
+                        <td><span class="tag tag-amber">Investigate</span></td>
+                        <td>Logged</td>
+                    </tr>
+                    <tr>
+                        <td>QR Destination URL</td>
+                        <td>[Decoded from QR — Redacted]</td>
+                        <td><span class="tag tag-red">Malicious</span></td>
+                        <td>Blocked on proxy/FW</td>
+                    </tr>
+                    <tr>
+                        <td>Word Document</td>
+                        <td>[SHA-256 hash — Redacted]</td>
+                        <td><span class="tag tag-cyan">Analysed</span></td>
+                        <td>No macros — hash listed</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- ─── SECTION 5: Remediation ─── -->
+    <section class="page-section" id="remediation">
+        <div class="section-header">
+            <span class="section-number">05</span>
+            <h2 class="section-title">Containment &amp; Remediation Actions</h2>
+        </div>
+        <div class="section-divider"></div>
+
+        <div class="timeline">
+            <div class="timeline-item">
+                <div class="timeline-time">Step 1 — Identification</div>
+                <div class="timeline-title">Phishing Report Received &amp; Incident Opened</div>
+                <div class="timeline-body">
+                    Employee submitted a phishing alert via the internal reporting mechanism. The SOC opened
+                    a formal incident ticket and immediately escalated to L2 analysis.
+                </div>
+            </div>
+            <div class="timeline-item">
+                <div class="timeline-time">Step 2 — Scope Expansion</div>
+                <div class="timeline-title">Email Log Review — Additional Recipients Identified</div>
+                <div class="timeline-body">
+                    Email gateway logs were queried for identical subject line, sender address, and message-ID
+                    fingerprints. Two additional recipients were identified. All three were contacted
+                    immediately via out-of-band channels (phone and secondary email) to advise against
+                    any further interaction with the message or the QR code.
+                </div>
+            </div>
+            <div class="timeline-item">
+                <div class="timeline-time">Step 3 — Network Verification</div>
+                <div class="timeline-title">Network Traffic Analysis — QR URL Resolution Check</div>
+                <div class="timeline-body">
+                    Proxy logs, DNS query logs, and firewall egress records were inspected for any
+                    outbound connection attempts to the decoded QR destination URL. SIEM correlation
+                    confirmed that the malicious URL was not reached from any corporate network asset.
+                    Device isolation was enacted as a precautionary measure for affected user workstations.
+                </div>
+            </div>
+            <div class="timeline-item">
+                <div class="timeline-time">Step 4 — Artefact Analysis</div>
+                <div class="timeline-title">Word Document Forensic Review</div>
+                <div class="timeline-body">
+                    The <code style="color:var(--cyan-400)">.docx</code> attachment was transferred to an isolated analysis environment.
+                    Static and dynamic analysis confirmed the absence of macros, VBA code, embedded OLE objects,
+                    and exploit-laden content. The sole malicious payload was the QR code image element.
+                    File hash was recorded and submitted to the threat intelligence platform.
+                </div>
+            </div>
+            <div class="timeline-item">
+                <div class="timeline-time">Step 5 — Blocking &amp; Hardening</div>
+                <div class="timeline-title">Email, Network &amp; Gateway Controls Applied</div>
+                <div class="timeline-body">
+                    Sender address and domain blocked at the email security gateway. The decoded QR
+                    destination URL and its root domain were added to the web proxy blocklist and
+                    firewall ACL. The originating IP was added to the perimeter firewall deny list.
+                    SIEM rules were updated with new IOC signatures for future detection.
+                </div>
+            </div>
+            <div class="timeline-item">
+                <div class="timeline-time">Step 6 — Closure</div>
+                <div class="timeline-title">Incident Closed — No Breach Confirmed</div>
+                <div class="timeline-body">
+                    All three affected users confirmed no interaction with the QR code. Network analysis
+                    corroborated this. Devices returned to operation after clean bill of health.
+                    Incident formally closed with a post-incident review scheduled.
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title"><span class="icon">✅</span> Remediation Checklist</div>
+            <ul class="checklist">
+                <li><div class="check-icon done">✓</div><span>Phishing email purged from all affected mailboxes via admin console</span></li>
+                <li><div class="check-icon done">✓</div><span>Sender address and domain blocked at email security gateway</span></li>
+                <li><div class="check-icon done">✓</div><span>QR destination URL and domain blocked on web proxy and firewall</span></li>
+                <li><div class="check-icon done">✓</div><span>Originating IP added to perimeter firewall deny list</span></li>
+                <li><div class="check-icon done">✓</div><span>All three recipients contacted and confirmed non-interaction</span></li>
+                <li><div class="check-icon done">✓</div><span>Affected user devices isolated, scanned, and returned to service</span></li>
+                <li><div class="check-icon done">✓</div><span>Word document file hash submitted to threat intelligence feed</span></li>
+                <li><div class="check-icon done">✓</div><span>SIEM detection rules updated with new IOC signatures</span></li>
+                <li><div class="check-icon done">✓</div><span>Network egress logs reviewed — no successful QR URL resolution confirmed</span></li>
+            </ul>
+        </div>
+    </section>
+
+    <!-- ─── SECTION 6: NIST ─── -->
+    <section class="page-section" id="nist">
+        <div class="section-header">
+            <span class="section-number">06</span>
+            <h2 class="section-title">NIST SP 800-61 Incident Response Lifecycle</h2>
+        </div>
+        <div class="section-divider"></div>
+
+        <div class="nist-phases">
+            <div class="nist-phase">
+                <div class="phase-num">Phase 1</div>
+                <div class="phase-name">Preparation</div>
+                <div class="phase-status complete">● Established</div>
+            </div>
+            <div class="nist-phase">
+                <div class="phase-num">Phase 2</div>
+                <div class="phase-name">Detection &amp; Analysis</div>
+                <div class="phase-status complete">● Complete</div>
+            </div>
+            <div class="nist-phase">
+                <div class="phase-num">Phase 3</div>
+                <div class="phase-name">Containment</div>
+                <div class="phase-status complete">● Complete</div>
+            </div>
+            <div class="nist-phase">
+                <div class="phase-num">Phase 4</div>
+                <div class="phase-name">Eradication</div>
+                <div class="phase-status complete">● Complete</div>
+            </div>
+            <div class="nist-phase">
+                <div class="phase-num">Phase 5</div>
+                <div class="phase-name">Recovery</div>
+                <div class="phase-status complete">● Complete</div>
+            </div>
+            <div class="nist-phase">
+                <div class="phase-num">Phase 6</div>
+                <div class="phase-name">Post-Incident Review</div>
+                <div class="phase-status active">◎ Scheduled</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title"><span class="icon">📋</span> Lifecycle Notes</div>
+            <p>
+                This incident was handled in alignment with the NIST SP 800-61r2 Computer Security Incident
+                Handling Guide. The preparation phase — including the existence of an employee phishing reporting
+                channel — was critical to early detection. The rapid pivot from a single report to full scope
+                identification (phases 2–4) limited potential exposure time to under one business day.
+                A formal post-incident review (phase 6) is scheduled to evaluate detection gaps, particularly
+                the lack of automated QR code scanning in the email security pipeline.
+            </p>
+        </div>
+    </section>
+
+    <!-- ─── SECTION 7: Recommendations ─── -->
+    <section class="page-section" id="recommendations">
+        <div class="section-header">
+            <span class="section-number">07</span>
+            <h2 class="section-title">Strategic Recommendations</h2>
+        </div>
+        <div class="section-divider"></div>
+
+        <div class="card">
+            <ul class="checklist">
+                <li>
+                    <div class="check-icon warn">!</div>
+                    <span><strong style="color:var(--slate-100)">Deploy QR Code URL Scanning.</strong> Integrate a security scanning solution capable of decoding QR codes embedded within document attachments and images, and subjecting the extracted URLs to reputation and sandbox analysis. Vendors such as Proofpoint, Mimecast, and Microsoft Defender for Office 365 offer attachment detonation capable of this.</span>
+                </li>
+                <li>
+                    <div class="check-icon warn">!</div>
+                    <span><strong style="color:var(--slate-100)">Enforce DMARC at Reject.</strong> Update inbound email policies to reject or quarantine messages that fail DMARC alignment. Configure internal domain DMARC records to <code style="color:var(--cyan-400)">p=reject</code> to protect the organisation's own domain from being spoofed externally.</span>
+                </li>
+                <li>
+                    <div class="check-icon warn">!</div>
+                    <span><strong style="color:var(--slate-100)">Implement Mobile Device Management (MDM).</strong> Because the QR code payload was intended to be scanned by personal mobile devices, corporate email usage on personal devices should be governed by MDM policies that extend web filtering and URL reputation controls to mobile browsers.</span>
+                </li>
+                <li>
+                    <div class="check-icon warn">!</div>
+                    <span><strong style="color:var(--slate-100)">Security Awareness Training — QR Phishing.</strong> Conduct targeted awareness training on "QRishing" techniques. Employees should be trained to treat QR codes in unsolicited communications with the same scepticism as embedded hyperlinks.</span>
+                </li>
+                <li>
+                    <div class="check-icon warn">!</div>
+                    <span><strong style="color:var(--slate-100)">Threat Intelligence Feed Integration.</strong> Automate IOC ingestion from commercial and open-source threat intelligence feeds into the SIEM and email gateway. Ensure file hash, domain, and IP indicators from this incident are pushed to all enforcement points within one hour of identification.</span>
+                </li>
+                <li>
+                    <div class="check-icon warn">!</div>
+                    <span><strong style="color:var(--slate-100)">Review Email Banner Policies.</strong> Apply external sender warning banners to all inbound messages. Ensure that messages from outside the organisation are visually flagged to recipients at point of delivery to reinforce social engineering awareness.</span>
+                </li>
+            </ul>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <div class="report-footer">
+        <div>
+            <div style="margin-bottom:0.3rem">Prepared by: Security Operations Centre — Level 2 Analyst</div>
+            <div>Report ID: IR-2025-Q4-001 | Framework: NIST SP 800-61r2</div>
+        </div>
+        <div class="footer-classification">TLP: AMBER</div>
+    </div>
+
+</main>
+
+<script>
+    // Active nav link on scroll
+    const sections = document.querySelectorAll('section[id], div[id]');
+    const navLinks = document.querySelectorAll('.nav-link');
+
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                navLinks.forEach(link => {
+                    link.classList.toggle('active', link.getAttribute('href') === '#' + entry.target.id);
+                });
+            }
+        });
+    }, { rootMargin: '-30% 0px -60% 0px' });
+
+    sections.forEach(s => observer.observe(s));
+
+    // Stagger card animations
+    const cards = document.querySelectorAll('.card, .stat-card');
+    cards.forEach((card, i) => {
+        card.style.animationDelay = `${i * 0.04}s`;
+    });
+</script>
+</body>
+</html>
